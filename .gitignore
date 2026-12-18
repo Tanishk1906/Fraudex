@@ -1,2 +1,37 @@
-
+# Python environment
 .venv/
+venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Raw and processed datasets
+data/raw/
+data/processed/
+
+# SQLite and database files
+*.sqlite
+*.sqlite3
+*.db
+
+# Generated ML artifacts
+ml/training/artifacts/
+ml/evaluation/results/
+
+# Generated graph outputs
+graph/outputs/
+
+# Logs
+*.log
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/

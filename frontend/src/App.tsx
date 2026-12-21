@@ -1,4 +1,3 @@
-
 import { lazy, Suspense, useEffect, useState } from 'react'
 import {
   Activity,
@@ -21,8 +20,13 @@ const FraudPrediction = lazy(() => import('./pages/FraudPrediction'))
 const AccountInvestigation = lazy(
   () => import('./pages/AccountInvestigation'),
 )
+const RelationshipTracing = lazy(() => import('./pages/RelationshipTracing'))
 
-type Page = 'Dashboard' | 'Fraud Prediction' | 'Account Investigation'
+type Page =
+  | 'Dashboard'
+  | 'Fraud Prediction'
+  | 'Account Investigation'
+  | 'Relationship Tracing'
 
 const navigation = [
   { label: 'Dashboard', icon: LayoutDashboard },
@@ -115,7 +119,8 @@ function App() {
               const implemented =
                 label === 'Dashboard' ||
                 label === 'Fraud Prediction' ||
-                label === 'Account Investigation'
+                label === 'Account Investigation' ||
+                label === 'Relationship Tracing'
 
               const isActive = activePage === label
 
@@ -128,7 +133,8 @@ function App() {
                     if (
                       label === 'Dashboard' ||
                       label === 'Fraud Prediction' ||
-                      label === 'Account Investigation'
+                      label === 'Account Investigation' ||
+                      label === 'Relationship Tracing'
                     ) {
                       setActivePage(label)
                     }
@@ -406,11 +412,11 @@ function App() {
         ) : (
           <div className="mx-auto max-w-[1500px] p-5 md:p-8">
             <Suspense fallback={<PageLoading />}>
-              {activePage === 'Fraud Prediction' ? (
-                <FraudPrediction />
-              ) : (
+              {activePage === 'Fraud Prediction' && <FraudPrediction />}
+              {activePage === 'Account Investigation' && (
                 <AccountInvestigation />
               )}
+              {activePage === 'Relationship Tracing' && <RelationshipTracing />}
             </Suspense>
           </div>
         )}

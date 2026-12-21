@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+
+import { lazy, Suspense, useEffect, useState } from 'react'
 import {
   Activity,
   Bell,
@@ -13,30 +14,15 @@ import {
   ShieldCheck,
   Users,
 } from 'lucide-react'
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
 import { checkApiHealth } from './services/api'
-import FraudPrediction from './pages/FraudPrediction'
-import AccountInvestigation from './pages/AccountInvestigation'
+
+const DashboardChart = lazy(() => import('./components/DashboardChart'))
+const FraudPrediction = lazy(() => import('./pages/FraudPrediction'))
+const AccountInvestigation = lazy(
+  () => import('./pages/AccountInvestigation'),
+)
 
 type Page = 'Dashboard' | 'Fraud Prediction' | 'Account Investigation'
-
-const chartData = [
-  { time: '00:00', transactions: 120, flagged: 8 },
-  { time: '04:00', transactions: 180, flagged: 12 },
-  { time: '08:00', transactions: 320, flagged: 18 },
-  { time: '12:00', transactions: 260, flagged: 14 },
-  { time: '16:00', transactions: 420, flagged: 25 },
-  { time: '20:00', transactions: 360, flagged: 19 },
-  { time: '23:59', transactions: 480, flagged: 31 },
-]
 
 const navigation = [
   { label: 'Dashboard', icon: LayoutDashboard },
@@ -46,11 +32,50 @@ const navigation = [
 ]
 
 const transactions = [
-  { id: 'TXN-80421', account: 'C1000000639', type: 'CASH_OUT', amount: '₹2,44,486.46', status: 'Legitimate', color: 'green' },
-  { id: 'TXN-80420', account: 'C1834927102', type: 'TRANSFER', amount: '₹85,200.00', status: 'Review', color: 'yellow' },
-  { id: 'TXN-80419', account: 'C7821045193', type: 'CASH_OUT', amount: '₹1,20,000.00', status: 'Flagged', color: 'red' },
-  { id: 'TXN-80418', account: 'C2948156201', type: 'PAYMENT', amount: '₹4,500.00', status: 'Legitimate', color: 'green' },
+  {
+    id: 'TXN-80421',
+    account: 'C1000000639',
+    type: 'CASH_OUT',
+    amount: '₹2,44,486.46',
+    status: 'Legitimate',
+    color: 'green',
+  },
+  {
+    id: 'TXN-80420',
+    account: 'C1834927102',
+    type: 'TRANSFER',
+    amount: '₹85,200.00',
+    status: 'Review',
+    color: 'yellow',
+  },
+  {
+    id: 'TXN-80419',
+    account: 'C7821045193',
+    type: 'CASH_OUT',
+    amount: '₹1,20,000.00',
+    status: 'Flagged',
+    color: 'red',
+  },
+  {
+    id: 'TXN-80418',
+    account: 'C2948156201',
+    type: 'PAYMENT',
+    amount: '₹4,500.00',
+    status: 'Legitimate',
+    color: 'green',
+  },
 ]
+
+function PageLoading() {
+  return (
+    <div className="flex min-h-[300px] items-center justify-center">
+      <div className="flex items-center gap-3 text-sm text-slate-400">
+        <span className="h-5 w-5 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent" />
+        Loading page...
+      </div>
+    </div>
+  )
+}
 
 function App() {
   const [activePage, setActivePage] = useState<Page>('Dashboard')
@@ -71,6 +96,7 @@ function App() {
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-cyan-400/10 text-cyan-400">
             <ShieldCheck size={23} />
           </div>
+
           <div>
             <h1 className="text-xl font-bold tracking-tight">FraudEx</h1>
             <p className="text-[10px] uppercase tracking-[0.2em] text-slate-500">
@@ -83,12 +109,14 @@ function App() {
           <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
             Workspace
           </p>
+
           <nav className="space-y-1">
             {navigation.map(({ label, icon: Icon }) => {
               const implemented =
                 label === 'Dashboard' ||
                 label === 'Fraud Prediction' ||
                 label === 'Account Investigation'
+
               const isActive = activePage === label
 
               return (
@@ -115,11 +143,13 @@ function App() {
                 >
                   <Icon size={18} />
                   {label}
+
                   {!implemented && (
                     <span className="ml-auto text-[9px] uppercase tracking-wider text-slate-600">
                       Soon
                     </span>
                   )}
+
                   {isActive && (
                     <span className="ml-auto h-1.5 w-1.5 rounded-full bg-cyan-400" />
                   )}
@@ -135,9 +165,11 @@ function App() {
               <CircleHelp size={16} />
               <span className="text-xs font-semibold">FraudEx workspace</span>
             </div>
+
             <p className="text-xs leading-5 text-slate-500">
               Transaction intelligence and account investigation.
             </p>
+
             <div className="mt-4 flex items-center gap-2 text-[10px] text-slate-500">
               <span className="h-2 w-2 rounded-full bg-emerald-400" />
               Local environment
@@ -188,10 +220,12 @@ function App() {
               <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 text-xs font-bold text-slate-950">
                 FX
               </div>
+
               <div className="hidden sm:block">
                 <p className="text-xs font-medium">Analyst</p>
                 <p className="text-[10px] text-slate-500">Administrator</p>
               </div>
+
               <ChevronDown size={14} className="hidden text-slate-500 sm:block" />
             </div>
           </div>
@@ -206,7 +240,8 @@ function App() {
                   Fraud intelligence overview
                 </h2>
                 <p className="mt-2 text-sm text-slate-500">
-                  Monitor transactions, detect anomalies, and investigate account relationships.
+                  Monitor transactions, detect anomalies, and investigate
+                  account relationships.
                 </p>
               </div>
 
@@ -217,10 +252,30 @@ function App() {
             </section>
 
             <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <StatCard title="Transactions analyzed" value="—" detail="Awaiting live overview data" icon={Activity} />
-              <StatCard title="Fraud alerts" value="—" detail="Awaiting live overview data" icon={ShieldAlert} />
-              <StatCard title="Accounts investigated" value="—" detail="Available through account lookup" icon={Users} />
-              <StatCard title="Model status" value="Ready" detail="XGBoost prediction service" icon={BrainCircuit} />
+              <StatCard
+                title="Transactions analyzed"
+                value="—"
+                detail="Awaiting live overview data"
+                icon={Activity}
+              />
+              <StatCard
+                title="Fraud alerts"
+                value="—"
+                detail="Awaiting live overview data"
+                icon={ShieldAlert}
+              />
+              <StatCard
+                title="Accounts investigated"
+                value="—"
+                detail="Available through account lookup"
+                icon={Users}
+              />
+              <StatCard
+                title="Model status"
+                value="Ready"
+                detail="XGBoost prediction service"
+                icon={BrainCircuit}
+              />
             </section>
 
             <section className="grid gap-5 xl:grid-cols-3">
@@ -232,40 +287,16 @@ function App() {
                       Illustrative chart — live analytics not connected yet
                     </p>
                   </div>
+
                   <span className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-slate-400">
                     Sample data
                   </span>
                 </div>
 
-                <div className="mt-6 h-64 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={chartData}>
-                      <defs>
-                        <linearGradient id="transactionFill" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#22d3ee" stopOpacity={0.25} />
-                          <stop offset="95%" stopColor="#22d3ee" stopOpacity={0} />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid stroke="#ffffff0c" vertical={false} />
-                      <XAxis dataKey="time" tick={{ fill: '#64748b', fontSize: 11 }} axisLine={false} tickLine={false} />
-                      <YAxis tick={{ fill: '#64748b', fontSize: 11 }} axisLine={false} tickLine={false} />
-                      <Tooltip
-                        contentStyle={{
-                          background: '#111c2e',
-                          border: '1px solid #263449',
-                          borderRadius: 10,
-                          color: '#e2e8f0',
-                        }}
-                      />
-                      <Area
-                        type="monotone"
-                        dataKey="transactions"
-                        stroke="#22d3ee"
-                        strokeWidth={2}
-                        fill="url(#transactionFill)"
-                      />
-                    </AreaChart>
-                  </ResponsiveContainer>
+                <div className="mt-6">
+                  <Suspense fallback={<PageLoading />}>
+                    <DashboardChart />
+                  </Suspense>
                 </div>
 
                 <div className="mt-3 flex items-center gap-5 text-xs text-slate-500">
@@ -296,7 +327,10 @@ function App() {
 
                 <div className="mt-7 space-y-4">
                   <InfoRow label="Decision threshold" value="0.933448" />
-                  <InfoRow label="Prediction endpoint" value="/api/v1/predictions" />
+                  <InfoRow
+                    label="Prediction endpoint"
+                    value="/api/v1/predictions"
+                  />
                   <InfoRow label="Model type" value="Binary classifier" />
                 </div>
               </div>
@@ -310,7 +344,10 @@ function App() {
                     Illustrative UI rows — not live database records
                   </p>
                 </div>
-                <button className="text-xs font-medium text-cyan-300">View all</button>
+
+                <button className="text-xs font-medium text-cyan-300">
+                  View all
+                </button>
               </div>
 
               <div className="overflow-x-auto">
@@ -331,9 +368,13 @@ function App() {
                         <td className="px-6 py-4 font-mono text-slate-400">
                           {transaction.id}
                         </td>
-                        <td className="px-6 py-4 font-mono">{transaction.account}</td>
+                        <td className="px-6 py-4 font-mono">
+                          {transaction.account}
+                        </td>
                         <td className="px-6 py-4">{transaction.type}</td>
-                        <td className="px-6 py-4 font-medium">{transaction.amount}</td>
+                        <td className="px-6 py-4 font-medium">
+                          {transaction.amount}
+                        </td>
                         <td className="px-6 py-4">
                           <span
                             className={`rounded-full px-2.5 py-1 text-[10px] font-medium ${
@@ -362,13 +403,15 @@ function App() {
               </span>
             </footer>
           </div>
-        ) : activePage === 'Fraud Prediction' ? (
-          <div className="mx-auto max-w-[1500px] p-5 md:p-8">
-            <FraudPrediction />
-          </div>
         ) : (
           <div className="mx-auto max-w-[1500px] p-5 md:p-8">
-            <AccountInvestigation />
+            <Suspense fallback={<PageLoading />}>
+              {activePage === 'Fraud Prediction' ? (
+                <FraudPrediction />
+              ) : (
+                <AccountInvestigation />
+              )}
+            </Suspense>
           </div>
         )}
       </main>
@@ -395,6 +438,7 @@ function StatCard({
           <Icon size={17} />
         </div>
       </div>
+
       <p className="mt-5 text-2xl font-bold tracking-tight">{value}</p>
       <p className="mt-1 text-[11px] text-slate-500">{detail}</p>
     </div>

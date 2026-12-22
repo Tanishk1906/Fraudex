@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.accounts import router as accounts_router
 from app.api.predictions import router as predictions_router
 from app.services.prediction_service import prediction_service
+from app.api.dashboard import router as dashboard_router
 
 
 @asynccontextmanager
@@ -38,7 +39,7 @@ app.add_middleware(
 )
 app.include_router(accounts_router)
 app.include_router(predictions_router)
-
+app.include_router(dashboard_router)
 
 @app.get("/")
 def root():

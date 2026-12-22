@@ -1,3 +1,4 @@
+
 import { lazy, Suspense, useEffect, useState } from 'react'
 import {
   Activity,
@@ -9,18 +10,23 @@ import {
   LayoutDashboard,
   Network,
   Search,
-  ShieldAlert,
   ShieldCheck,
   Users,
 } from 'lucide-react'
-import { checkApiHealth } from './services/api'
+import {
+  checkApiHealth,
+  getDashboardAnalytics,
+} from './services/api'
+import type { DashboardAnalytics } from './types/api'
 
 const DashboardChart = lazy(() => import('./components/DashboardChart'))
 const FraudPrediction = lazy(() => import('./pages/FraudPrediction'))
 const AccountInvestigation = lazy(
   () => import('./pages/AccountInvestigation'),
 )
-const RelationshipTracing = lazy(() => import('./pages/RelationshipTracing'))
+const RelationshipTracing = lazy(
+  () => import('./pages/RelationshipTracing'),
+)
 
 type Page =
   | 'Dashboard'
@@ -41,7 +47,7 @@ const transactions = [
     account: 'C1000000639',
     type: 'CASH_OUT',
     amount: '₹2,44,486.46',
-    status: 'Legitimate',
+    status: 'Illustrative',
     color: 'green',
   },
   {
@@ -49,7 +55,7 @@ const transactions = [
     account: 'C1834927102',
     type: 'TRANSFER',
     amount: '₹85,200.00',
-    status: 'Review',
+    status: 'Illustrative',
     color: 'yellow',
   },
   {
@@ -57,7 +63,7 @@ const transactions = [
     account: 'C7821045193',
     type: 'CASH_OUT',
     amount: '₹1,20,000.00',
-    status: 'Flagged',
+    status: 'Illustrative',
     color: 'red',
   },
   {
@@ -65,7 +71,7 @@ const transactions = [
     account: 'C2948156201',
     type: 'PAYMENT',
     amount: '₹4,500.00',
-    status: 'Legitimate',
+    status: 'Illustrative',
     color: 'green',
   },
 ]
@@ -81,16 +87,50 @@ function PageLoading() {
   )
 }
 
+function formatNumber(value: number) {
+  return new Intl.NumberFormat('en-IN').format(value)
+}
+
+function formatCurrency(value: number, compact = false) {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    notation: compact ? 'compact' : 'standard',
+    maximumFractionDigits: compact ? 2 : 2,
+  }).format(value)
+}
+
 function App() {
   const [activePage, setActivePage] = useState<Page>('Dashboard')
+
   const [apiStatus, setApiStatus] = useState<
     'checking' | 'online' | 'offline'
   >('checking')
+
+  const [analytics, setAnalytics] =
+    useState<DashboardAnalytics | null>(null)
+
+  const [analyticsLoading, setAnalyticsLoading] = useState(true)
+  const [analyticsError, setAnalyticsError] = useState('')
 
   useEffect(() => {
     checkApiHealth()
       .then(() => setApiStatus('online'))
       .catch(() => setApiStatus('offline'))
+
+    getDashboardAnalytics()
+      .then((data) => {
+        setAnalytics(data)
+        setAnalyticsError('')
+      })
+      .catch((error: unknown) => {
+        setAnalyticsError(
+          error instanceof Error
+            ? error.message
+            : 'Unable to load dashboard analytics.',
+        )
+      })
+      .finally(() => setAnalyticsLoading(false))
   }, [])
 
   return (
@@ -116,45 +156,21 @@ function App() {
 
           <nav className="space-y-1">
             {navigation.map(({ label, icon: Icon }) => {
-              const implemented =
-                label === 'Dashboard' ||
-                label === 'Fraud Prediction' ||
-                label === 'Account Investigation' ||
-                label === 'Relationship Tracing'
-
               const isActive = activePage === label
 
               return (
                 <button
                   key={label}
                   type="button"
-                  disabled={!implemented}
-                  onClick={() => {
-                    if (
-                      label === 'Dashboard' ||
-                      label === 'Fraud Prediction' ||
-                      label === 'Account Investigation' ||
-                      label === 'Relationship Tracing'
-                    ) {
-                      setActivePage(label)
-                    }
-                  }}
+                  onClick={() => setActivePage(label as Page)}
                   className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm transition ${
                     isActive
                       ? 'bg-cyan-400/10 font-medium text-cyan-300'
-                      : implemented
-                        ? 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
-                        : 'cursor-not-allowed text-slate-600'
+                      : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
                   }`}
                 >
                   <Icon size={18} />
                   {label}
-
-                  {!implemented && (
-                    <span className="ml-auto text-[9px] uppercase tracking-wider text-slate-600">
-                      Soon
-                    </span>
-                  )}
 
                   {isActive && (
                     <span className="ml-auto h-1.5 w-1.5 rounded-full bg-cyan-400" />
@@ -210,7 +226,7 @@ function App() {
               <Search size={15} />
               Search
               <span className="rounded border border-white/10 px-1.5 py-0.5 text-[10px]">
-                ⌘ K
+                Ctrl K
               </span>
             </button>
 
@@ -246,41 +262,73 @@ function App() {
                   Fraud intelligence overview
                 </h2>
                 <p className="mt-2 text-sm text-slate-500">
-                  Monitor transactions, detect anomalies, and investigate
-                  account relationships.
+                  Historical transaction analytics and account investigation.
                 </p>
               </div>
 
               <div className="flex items-center gap-2 self-start rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-slate-400 sm:self-auto">
                 <Activity size={14} className="text-cyan-400" />
-                Preview dashboard
+                PaySim historical dataset
               </div>
             </section>
 
+            {analyticsError && (
+              <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 p-4 text-sm text-rose-300">
+                Dashboard analytics unavailable: {analyticsError}
+              </div>
+            )}
+
             <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <StatCard
-                title="Transactions analyzed"
-                value="—"
-                detail="Awaiting live overview data"
+                title="Total transactions"
+                value={
+                  analyticsLoading
+                    ? '...'
+                    : analytics
+                      ? formatNumber(analytics.total_transactions)
+                      : '—'
+                }
+                detail="Historical dataset records"
                 icon={Activity}
               />
+
               <StatCard
-                title="Fraud alerts"
-                value="—"
-                detail="Awaiting live overview data"
-                icon={ShieldAlert}
+                title="Transaction volume"
+                value={
+                  analyticsLoading
+                    ? '...'
+                    : analytics
+                      ? formatCurrency(analytics.total_amount, true)
+                      : '—'
+                }
+                detail="Sum of recorded transaction amounts"
+                icon={BrainCircuit}
               />
+
               <StatCard
-                title="Accounts investigated"
-                value="—"
-                detail="Available through account lookup"
+                title="Average transaction"
+                value={
+                  analyticsLoading
+                    ? '...'
+                    : analytics
+                      ? formatCurrency(analytics.average_transaction_amount)
+                      : '—'
+                }
+                detail="Average amount per transaction"
                 icon={Users}
               />
+
               <StatCard
-                title="Model status"
-                value="Ready"
-                detail="XGBoost prediction service"
-                icon={BrainCircuit}
+                title="Dataset steps"
+                value={
+                  analyticsLoading
+                    ? '...'
+                    : analytics
+                      ? formatNumber(analytics.total_steps)
+                      : '—'
+                }
+                detail="Distinct dataset time steps"
+                icon={Clock3}
               />
             </section>
 
@@ -290,29 +338,33 @@ function App() {
                   <div>
                     <h3 className="font-semibold">Transaction activity</h3>
                     <p className="mt-1 text-xs text-slate-500">
-                      Illustrative chart — live analytics not connected yet
+                      Actual transaction counts grouped by dataset step
                     </p>
                   </div>
 
-                  <span className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-slate-400">
-                    Sample data
+                  <span className="rounded-lg border border-white/10 px-3 py-1.5 text-xs text-cyan-300">
+                    Historical data
                   </span>
                 </div>
 
                 <div className="mt-6">
-                  <Suspense fallback={<PageLoading />}>
-                    <DashboardChart />
-                  </Suspense>
+                  {analyticsLoading ? (
+                    <PageLoading />
+                  ) : analytics ? (
+                    <Suspense fallback={<PageLoading />}>
+                      <DashboardChart data={analytics.transaction_trend} />
+                    </Suspense>
+                  ) : (
+                    <div className="flex h-64 items-center justify-center text-sm text-slate-500">
+                      Analytics data unavailable.
+                    </div>
+                  )}
                 </div>
 
                 <div className="mt-3 flex items-center gap-5 text-xs text-slate-500">
                   <span className="flex items-center gap-2">
                     <span className="h-2 w-2 rounded-full bg-cyan-400" />
                     Transactions
-                  </span>
-                  <span className="flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full bg-rose-400" />
-                    Flagged (sample only)
                   </span>
                 </div>
               </div>
@@ -345,15 +397,11 @@ function App() {
             <section className="overflow-hidden rounded-2xl border border-white/[0.07] bg-[#0d1524]">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] p-5 md:px-6">
                 <div>
-                  <h3 className="font-semibold">Recent transactions</h3>
+                  <h3 className="font-semibold">Illustrative transactions</h3>
                   <p className="mt-1 text-xs text-slate-500">
-                    Illustrative UI rows — not live database records
+                    Example UI records — not retrieved from the database
                   </p>
                 </div>
-
-                <button className="text-xs font-medium text-cyan-300">
-                  View all
-                </button>
               </div>
 
               <div className="overflow-x-auto">
@@ -416,7 +464,9 @@ function App() {
               {activePage === 'Account Investigation' && (
                 <AccountInvestigation />
               )}
-              {activePage === 'Relationship Tracing' && <RelationshipTracing />}
+              {activePage === 'Relationship Tracing' && (
+                <RelationshipTracing />
+              )}
             </Suspense>
           </div>
         )}

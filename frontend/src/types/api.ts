@@ -81,3 +81,20 @@ export interface RelationshipTraceResponse {
   paths_found: number
   paths: RelationshipPath[]
 }
+
+export interface DashboardAnalytics {
+  total_transactions: number
+  total_amount: number
+  average_transaction_amount: number
+  total_steps: number
+  transaction_types: {
+    transaction_type: TransactionType
+    transaction_count: number
+    total_amount: number
+  }[]
+  transaction_trend: {
+    step: number
+    transactions: number
+    total_amount: number
+  }[]
+}

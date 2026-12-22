@@ -7,6 +7,7 @@ import type {
   AccountTransaction,
   ConnectedAccount,
   RelationshipTraceResponse,
+  DashboardAnalytics,
 } from '../types/api'
 
 const API_BASE_URL = 'http://127.0.0.1:8000'
@@ -91,4 +92,12 @@ export async function getRelationshipTrace(
     `${ACCOUNT_API_URL}/${encodeURIComponent(accountId)}/trace?${params}`,
   )
   return handleResponse<RelationshipTraceResponse>(response)
+}
+
+export async function getDashboardAnalytics(): Promise<DashboardAnalytics> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/v1/dashboard/analytics`,
+  )
+
+  return handleResponse<DashboardAnalytics>(response)
 }
